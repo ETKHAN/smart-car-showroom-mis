@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoNexus MIS | Smart Car Showroom Enterprise System</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- LOGIN OVERLAY -->
+    <div id="login-screen" class="login-wrapper">
+        <div class="login-card">
+            <div class="brand-badge">ENTERPRISE MIS v2.6</div>
+            <h1>AutoNexus Showroom</h1>
+            <p class="subtitle">Secure Transactions, RBAC & Real-Time Inventory Control</p>
+            <form id="login-form">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="e.g., admin, sales1, finance1" required>
+                <label>Password</label>
+                <input type="password" id="password" value="admin123" required>
+                <button type="submit" class="btn-primary full-width">Authenticate Session</button>
+            </form>
+            <div class="demo-credentials">
+                <strong>Quick Role Switch (Password: <code>admin123</code>):</strong>
+                <div class="role-pills">
+                    <button type="button" onclick="quickFill('admin')">Administrator</button>
+                    <button type="button" onclick="quickFill('sales1')">Sales Consultant</button>
+                    <button type="button" onclick="quickFill('inventory1')">Inventory Mgr</button>
+                    <button type="button" onclick="quickFill('workshop1')">Workshop Mgr</button>
+                    <button type="button" onclick="quickFill('finance1')">Finance Officer</button>
+                </div>
+            </div>
+            <div id="login-error" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION SHELL -->
+    <div id="app-shell" class="app-layout hidden">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>AutoNexus</h2>
+                <span id="user-role-badge" class="role-tag">Role</span>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-btn active" onclick="showTab('tab-mis', event)">📊 MIS Analytics</button>
+                <button class="nav-btn" onclick="showTab('tab-sales', event)">🚘 Inquiries & Bookings</button>
+                <button class="nav-btn" onclick="showTab('tab-inventory', event)">📦 Vehicles & Parts</button>
+                <button class="nav-btn" onclick="showTab('tab-workshop', event)">🔧 Service Workshop</button>
+                <button class="nav-btn" onclick="showTab('tab-finance', event)">💳 Finance & Approvals</button>
+                <button class="nav-btn admin-only" onclick="showTab('tab-audit', event)">🛡️ Audit Trail</button>
+            </nav>
+            <div class="sidebar-footer">
+                <div id="user-display-name"></div>
+                <button onclick="logout()" class="btn-outline">Sign Out</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <h1 id="page-title">Executive MIS Overview</h1>
+                <div class="status-indicator">
+                    <span class="pulse-dot"></span> ACID Concurrency Lock Active
+                    <button onclick="loadDashboard()" class="btn-sm">↻ Refresh Live Data</button>
+                </div>
+            </header>
+
+            <div id="toast-banner" class="toast hidden"></div>
+
+            <!-- TAB 1: MIS ANALYTICS -->
+            <section id="tab-mis" class="tab-panel active">
+                <div class="kpi-grid" id="kpi-cards"></div>
+                <div class="card">
+                    <h3>Branch-Wise Performance & Budget Utilization (SQL View: <code>vw_branch_mis_summary</code>)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Branch</th>
+                                <th>City</th>
+                                <th>Monthly Budget (PKR)</th>
+                                <th>Total Stock</th>
+                                <th>Available</th>
+                                <th>Sold</th>
+                                <th>Total Revenue (PKR)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mis-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: INQUIRIES & ATOMIC BOOKINGS -->
+            <section id="tab-sales" class="tab-panel hidden">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>New Customer Inquiry (Auto-Assigns Consultant)</h3>
+                        <form id="inquiry-form">
+                            <input type="text" id="inq-name" placeholder="Customer Full Name" required>
+                            <input type="text" id="inq-cnic" placeholder="CNIC (e.g. 35202-1234567-1)" required>
+                            <input type="text" id="inq-phone" placeholder="Phone (0300-1234567)" required>
+                            <select id="inq-branch">
+                                <option value="1">Islamabad Flagship Motors</option>
+                                <option value="2">Lahore Gulberg Auto Hub</option>
+                                <option value="3">Karachi Clifton Motors</option>
+                            </select>
+                            <select id="inq-type">
+                                <option value="Purchase">Purchase</option>
+                                <option value="Test Drive">Test Drive</option>
+                                <option value="Trade-In">Trade-In</option>
+                            </select>
+                            <input type="text" id="inq-model" placeholder="Interested Model (e.g. Honda Civic RS)" required>
+                            <select id="inq-priority">
+                                <option value="Hot Lead">Hot Lead (Ready to Buy)</option>
+                                <option value="High">High Priority</option>
+                                <option value="Normal">Normal</option>
+                            </select>
+                            <button type="submit" class="btn-primary">Submit Lead</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>Atomic Vehicle Booking (ACID + Double-Booking Guard)</h3>
+                        <form id="booking-form">
+                            <label>Customer ID (1=Tariq, 2=Ayesha, 3=Kamran)</label>
+                            <input type="number" id="bk-customer" value="1" required>
+                            <label>Select Vehicle (Try booking an already Reserved VIN to test Trigger!)</label>
+                            <select id="bk-vehicle"></select>
+                            <label>Booking Advance (PKR)</label>
+                            <input type="number" id="bk-amount" value="1500000" required>
+                            <label>Discount Request (PKR) — <em>&gt;100,000 triggers Approval Workflow</em></label>
+                            <input type="number" id="bk-discount" value="0" required>
+                            <select id="bk-mode">
+                                <option value="Full Cash">Full Cash</option>
+                                <option value="Bank Leasing">Bank Leasing</option>
+                                <option value="Installments">Installments</option>
+                            </select>
+                            <button type="submit" class="btn-primary">Execute Atomic Booking</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Active Inquiries Pipeline</h3>
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Customer</th><th>Branch</th><th>Type</th><th>Model</th><th>Priority</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="inquiries-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 3: INVENTORY -->
+            <section id="tab-inventory" class="tab-panel hidden">
+                <div class="card">
+                    <h3>Vehicle Inventory (RBAC View: Purchase Cost & Margin Hidden from Sales Consultants)</h3>
+                    <table>
+                        <thead id="vehicles-thead"></thead>
+                        <tbody id="vehicles-table-body"></tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <h3>Spare Parts & Accessories (Low Stock Alerts & Negative Stock Trigger Guard)</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Code</th><th>Part Name</th><th>Category</th><th>Retail Price</th><th>Stock Qty</th><th>Threshold</th><th>Alert</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="parts-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 4: SERVICE WORKSHOP -->
+            <section id="tab-workshop" class="tab-panel hidden">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Assign Service Job (Bay Capacity Check)</h3>
+                        <form id="job-form">
+                            <select id="job-branch">
+                                <option value="1">Islamabad Workshop</option>
+                                <option value="2">Lahore Workshop</option>
+                                <option value="3">Karachi Workshop</option>
+                            </select>
+                            <input type="number" id="job-customer" value="1" placeholder="Customer ID" required>
+                            <input type="text" id="job-reg" placeholder="Registration No (e.g. LEA-26-409)" required>
+                            <select id="job-type">
+                                <option value="Routine Service">Routine Service</option>
+                                <option value="Warranty Repair">Warranty Repair</option>
+                                <option value="Urgent Repair">Urgent Repair</option>
+                            </select>
+                            <input type="number" id="job-cost" value="18500" placeholder="Estimated Cost (PKR)" required>
+                            <button type="submit" class="btn-primary">Allocate Bay & Start Job</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Live Workshop Bay Utilization</h3>
+                        <table>
+                            <thead><tr><th>Branch</th><th>Total Bays</th><th>Occupied</th><th>Available</th></tr></thead>
+                            <tbody id="workshops-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Active Service Jobs</h3>
+                    <table>
+                        <thead><tr><th>Job ID</th><th>Branch</th><th>Customer</th><th>Reg No</th><th>Type</th><th>Est. Cost</th><th>Status</th></tr></thead>
+                        <tbody id="jobs-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 5: FINANCE & APPROVALS -->
+            <section id="tab-finance" class="tab-panel hidden">
+                <div class="two-col">
+                    <div class="card">
+                        <h3>Record Financial Transaction (Generates Invoice + Audit Log)</h3>
+                        <form id="finance-form">
+                            <select id="fin-branch">
+                                <option value="1">Islamabad Branch</option>
+                                <option value="2">Lahore Branch</option>
+                                <option value="3">Karachi Branch</option>
+                            </select>
+                            <select id="fin-type">
+                                <option value="Vehicle Sale">Vehicle Sale (Marks Car Sold)</option>
+                                <option value="Service Billing">Service Billing</option>
+                                <option value="Procurement">Parts/Vehicle Procurement</option>
+                                <option value="Expense">Showroom Expense</option>
+                            </select>
+                            <input type="number" id="fin-ref" placeholder="Booking/Job Reference ID (Optional)">
+                            <input type="number" id="fin-amount" placeholder="Amount (PKR)" required>
+                            <button type="submit" class="btn-primary">Post Transaction</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Pending Approval Workflows</h3>
+                        <table>
+                            <thead><tr><th>ID</th><th>Type</th><th>Details</th><th>Requested By</th><th>Status</th><th>Decision</th></tr></thead>
+                            <tbody id="approvals-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Financial Ledger (Finance Officer & Admin Only)</h3>
+                    <table>
+                        <thead><tr><th>Tx ID</th><th>Invoice</th><th>Type</th><th>Amount (PKR)</th><th>Timestamp</th></tr></thead>
+                        <tbody id="tx-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 6: AUDIT LOGS -->
+            <section id="tab-audit" class="tab-panel hidden">
+                <div class="card">
+                    <h3>Database Trigger & User Action Audit Trail (Admin Only)</h3>
+                    <table>
+                        <thead><tr><th>Log ID</th><th>Action</th><th>Table</th><th>Record ID</th><th>Details</th><th>Timestamp</th></tr></thead>
+                        <tbody id="audit-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,9 +1,4 @@
--- =====================================================================
--- 08_Indexing/indexes_benchmark.sql  -- run in the sqlite3 command-line shell:
---     sqlite3 showroom_mis.db ".read 08_Indexing/indexes_benchmark.sql"
--- (uses .timer / .eqp dot-commands). Needs the large data set from dml.sql.
--- Take screenshots of each EXPLAIN + Run Time for Indexing_Report.pdf.
--- =====================================================================
+
 .timer on
 .headers on
 .mode column

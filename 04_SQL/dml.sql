@@ -1,13 +1,4 @@
--- =====================================================================
--- Smart Car Showroom MIS  |  04_SQL/dml.sql   (SQLite 3)
--- Run AFTER ddl.sql and BEFORE triggers.sql (data is loaded already
--- consistent with the business rules the triggers enforce later).
---   PART A  realistic hand-written sample data (all roles, all workflows)
---   PART B  large generated data set for the index / view benchmarks
---           (~50k vehicles, ~20k customers, 100k inquiries, ~20k bookings,
---            ~100k financial transactions, 20k service jobs, 3k parts)
--- Login password for every user: admin123  (SHA-256 hash, see app.py)
--- =====================================================================
+
 PRAGMA foreign_keys = ON;
 
 -- ============================== PART A ===============================

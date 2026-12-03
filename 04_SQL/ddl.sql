@@ -1,8 +1,4 @@
--- =====================================================================
--- Smart Car Showroom MIS  |  04_SQL/ddl.sql   (SQLite 3)
--- RUN ORDER: ddl.sql -> dml.sql -> triggers.sql -> views.sql -> indexes.sql
--- The core 13 tables keep the ERD structure. Additions are marked [NEW].
--- =====================================================================
+
 PRAGMA foreign_keys = ON;
 
 -- 1. Branches
@@ -101,8 +97,6 @@ CREATE TABLE inquiries (
 );
 
 -- 8. Vehicle Bookings
--- FIX: vehicle_id is no longer UNIQUE (a cancelled booking used to lock a car forever).
--- Double-booking is now prevented by a PARTIAL UNIQUE INDEX on active bookings.
 CREATE TABLE bookings (
     booking_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     inquiry_id       INTEGER,

@@ -3,258 +3,303 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoNexus MIS | Smart Car Showroom Enterprise System</title>
+    <title>AutoNexus MIS | Smart Car Showroom Management System</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <!-- LOGIN OVERLAY -->
+    <!-- LOGIN -->
     <div id="login-screen" class="login-wrapper">
         <div class="login-card">
-            <div class="brand-badge">ENTERPRISE MIS v2.6</div>
+            <div class="brand-badge">ENTERPRISE MIS</div>
             <h1>AutoNexus Showroom</h1>
-            <p class="subtitle">Secure Transactions, RBAC & Real-Time Inventory Control</p>
+            <p class="subtitle">Secure transactions, role-based access &amp; near real-time inventory</p>
             <form id="login-form">
-                <label>Username</label>
-                <input type="text" id="username" placeholder="e.g., admin, sales1, finance1" required>
-                <label>Password</label>
-                <input type="password" id="password" value="admin123" required>
-                <button type="submit" class="btn-primary full-width">Authenticate Session</button>
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="e.g. admin, sales1, finance1" required autocomplete="username">
+                <label for="password">Password</label>
+                <input type="password" id="password" required autocomplete="current-password">
+                <button type="submit" class="btn-primary full-width">Sign in</button>
             </form>
             <div class="demo-credentials">
-                <strong>Quick Role Switch (Password: <code>admin123</code>):</strong>
+                <strong>Demo accounts (password: <code>admin123</code>) &ndash; click to fill:</strong>
                 <div class="role-pills">
-                    <button type="button" onclick="quickFill('admin')">Administrator</button>
-                    <button type="button" onclick="quickFill('sales1')">Sales Consultant</button>
-                    <button type="button" onclick="quickFill('inventory1')">Inventory Mgr</button>
-                    <button type="button" onclick="quickFill('workshop1')">Workshop Mgr</button>
-                    <button type="button" onclick="quickFill('finance1')">Finance Officer</button>
+                    <button type="button" data-fill="admin">Administrator</button>
+                    <button type="button" data-fill="sales1">Sales (Isb)</button>
+                    <button type="button" data-fill="sales2">Sales (Lhr)</button>
+                    <button type="button" data-fill="sales3">Sales (Khi)</button>
+                    <button type="button" data-fill="inventory1">Inventory Mgr</button>
+                    <button type="button" data-fill="workshop1">Workshop Mgr</button>
+                    <button type="button" data-fill="finance1">Finance Officer</button>
                 </div>
             </div>
             <div id="login-error" class="error-msg"></div>
         </div>
     </div>
 
-    <!-- MAIN APPLICATION SHELL -->
+    <!-- APP SHELL -->
     <div id="app-shell" class="app-layout hidden">
         <aside class="sidebar">
             <div class="sidebar-header">
                 <h2>AutoNexus</h2>
                 <span id="user-role-badge" class="role-tag">Role</span>
             </div>
-            <nav class="nav-menu">
-                <button class="nav-btn active" onclick="showTab('tab-mis', event)">📊 MIS Analytics</button>
-                <button class="nav-btn" onclick="showTab('tab-sales', event)">🚘 Inquiries & Bookings</button>
-                <button class="nav-btn" onclick="showTab('tab-inventory', event)">📦 Vehicles & Parts</button>
-                <button class="nav-btn" onclick="showTab('tab-workshop', event)">🔧 Service Workshop</button>
-                <button class="nav-btn" onclick="showTab('tab-finance', event)">💳 Finance & Approvals</button>
-                <button class="nav-btn admin-only" onclick="showTab('tab-audit', event)">🛡️ Audit Trail</button>
-            </nav>
+            <nav id="nav-menu" class="nav-menu"></nav>
             <div class="sidebar-footer">
                 <div id="user-display-name"></div>
-                <button onclick="logout()" class="btn-outline">Sign Out</button>
+                <div id="user-branch" class="muted"></div>
+                <button id="logout-btn" class="btn-outline" type="button">Sign out</button>
             </div>
         </aside>
 
         <main class="main-content">
             <header class="topbar">
-                <h1 id="page-title">Executive MIS Overview</h1>
+                <h1 id="page-title">MIS analytics &amp; dashboards</h1>
                 <div class="status-indicator">
-                    <span class="pulse-dot"></span> ACID Concurrency Lock Active
-                    <button onclick="loadDashboard()" class="btn-sm">↻ Refresh Live Data</button>
+                    <span class="pulse-dot"></span> live &middot; <span id="live-time">--:--:--</span>
+                    <button id="refresh-btn" class="btn-sm" type="button">&#8635; Refresh</button>
                 </div>
             </header>
 
             <div id="toast-banner" class="toast hidden"></div>
+            <div id="live-strip" class="live-strip"></div>
 
-            <!-- TAB 1: MIS ANALYTICS -->
-            <section id="tab-mis" class="tab-panel active">
+            <!-- ============ MIS ============ -->
+            <section id="tab-mis" class="tab-panel hidden">
+                <div class="filters card">
+                    <label>Branch <select id="mis-branch" class="branch-select" data-all="1"></select></label>
+                    <label>From <input type="date" id="mis-from"></label>
+                    <label>To <input type="date" id="mis-to"></label>
+                    <button id="mis-reset" class="btn-sm" type="button">Reset filters</button>
+                </div>
                 <div class="kpi-grid" id="kpi-cards"></div>
+                <div class="chart-grid" id="mis-grid"></div>
                 <div class="card">
-                    <h3>Branch-Wise Performance & Budget Utilization (SQL View: <code>vw_branch_mis_summary</code>)</h3>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Branch</th>
-                                <th>City</th>
-                                <th>Monthly Budget (PKR)</th>
-                                <th>Total Stock</th>
-                                <th>Available</th>
-                                <th>Sold</th>
-                                <th>Total Revenue (PKR)</th>
-                            </tr>
-                        </thead>
+                    <h3>Branch summary <span class="muted">(view <code>vw_branch_mis_summary</code>)</span></h3>
+                    <div class="table-wrap"><table>
+                        <thead id="mis-thead"></thead>
                         <tbody id="mis-table-body"></tbody>
-                    </table>
+                    </table></div>
                 </div>
             </section>
 
-            <!-- TAB 2: INQUIRIES & ATOMIC BOOKINGS -->
+            <!-- ============ INQUIRIES & BOOKINGS ============ -->
             <section id="tab-sales" class="tab-panel hidden">
                 <div class="two-col">
-                    <div class="card">
-                        <h3>New Customer Inquiry (Auto-Assigns Consultant)</h3>
+                    <div class="card" data-roles="Administrator,Sales Consultant">
+                        <h3>New customer inquiry <span class="muted">(consultant is auto-assigned by branch &amp; priority)</span></h3>
                         <form id="inquiry-form">
-                            <input type="text" id="inq-name" placeholder="Customer Full Name" required>
-                            <input type="text" id="inq-cnic" placeholder="CNIC (e.g. 35202-1234567-1)" required>
-                            <input type="text" id="inq-phone" placeholder="Phone (0300-1234567)" required>
-                            <select id="inq-branch">
-                                <option value="1">Islamabad Flagship Motors</option>
-                                <option value="2">Lahore Gulberg Auto Hub</option>
-                                <option value="3">Karachi Clifton Motors</option>
-                            </select>
+                            <input type="text" id="inq-name" placeholder="Customer full name" required maxlength="100">
+                            <input type="text" id="inq-cnic" placeholder="CNIC e.g. 35202-1234567-1" required pattern="\d{5}-\d{7}-\d" title="Format: 35202-1234567-1">
+                            <input type="text" id="inq-phone" placeholder="Phone e.g. 0300-1234567" required>
+                            <select id="inq-branch" class="branch-select"></select>
                             <select id="inq-type">
-                                <option value="Purchase">Purchase</option>
-                                <option value="Test Drive">Test Drive</option>
-                                <option value="Trade-In">Trade-In</option>
+                                <option>Purchase</option><option>Test Drive</option><option>Trade-In</option><option>Service Appointment</option>
                             </select>
-                            <input type="text" id="inq-model" placeholder="Interested Model (e.g. Honda Civic RS)" required>
+                            <input type="text" id="inq-model" placeholder="Car model of interest e.g. Honda Civic RS" required maxlength="100">
                             <select id="inq-priority">
-                                <option value="Hot Lead">Hot Lead (Ready to Buy)</option>
-                                <option value="High">High Priority</option>
-                                <option value="Normal">Normal</option>
+                                <option value="Hot Lead">Hot lead (ready to buy)</option><option value="High">High priority</option><option value="Normal" selected>Normal</option>
                             </select>
-                            <button type="submit" class="btn-primary">Submit Lead</button>
+                            <button type="submit" class="btn-primary">Submit inquiry</button>
                         </form>
                     </div>
-
-                    <div class="card">
-                        <h3>Atomic Vehicle Booking (ACID + Double-Booking Guard)</h3>
+                    <div class="card" data-roles="Administrator,Sales Consultant">
+                        <h3>Vehicle booking <span class="muted">(atomic: reserve car + advance invoice)</span></h3>
                         <form id="booking-form">
-                            <label>Customer ID (1=Tariq, 2=Ayesha, 3=Kamran)</label>
-                            <input type="number" id="bk-customer" value="1" required>
-                            <label>Select Vehicle (Try booking an already Reserved VIN to test Trigger!)</label>
-                            <select id="bk-vehicle"></select>
-                            <label>Booking Advance (PKR)</label>
-                            <input type="number" id="bk-amount" value="1500000" required>
-                            <label>Discount Request (PKR) — <em>&gt;100,000 triggers Approval Workflow</em></label>
-                            <input type="number" id="bk-discount" value="0" required>
+                            <label for="bk-customer-q">Customer (type 2+ letters of name, phone or CNIC)</label>
+                            <input type="text" id="bk-customer-q" placeholder="Search customer...">
+                            <select id="bk-customer" size="3" required></select>
+                            <label for="bk-vehicle-q">Available vehicle</label>
+                            <input type="text" id="bk-vehicle-q" placeholder="Search VIN, make, model...">
+                            <select id="bk-vehicle" size="4" required></select>
+                            <label for="bk-amount">Booking advance (PKR)</label>
+                            <input type="number" id="bk-amount" value="500000" min="1" step="any" required>
+                            <label for="bk-discount">Discount (PKR) &mdash; <em>above your limit goes to approval</em></label>
+                            <input type="number" id="bk-discount" value="0" min="0" step="any" required>
                             <select id="bk-mode">
-                                <option value="Full Cash">Full Cash</option>
-                                <option value="Bank Leasing">Bank Leasing</option>
-                                <option value="Installments">Installments</option>
+                                <option>Full Cash</option><option>Bank Leasing</option><option>Installments</option>
                             </select>
-                            <button type="submit" class="btn-primary">Execute Atomic Booking</button>
+                            <button type="submit" class="btn-primary">Book vehicle</button>
                         </form>
                     </div>
                 </div>
 
+                <div class="filters card">
+                    <label>Status <select id="f-inq-status"><option value="">All</option><option>New</option><option>Contacted</option><option>Test Drive</option><option>Negotiation</option><option>Booked</option><option>Delivered</option><option>Lost</option></select></label>
+                    <label>Priority <select id="f-inq-priority"><option value="">All</option><option>Hot Lead</option><option>High</option><option>Normal</option></select></label>
+                    <label>Branch <select id="f-inq-branch" class="branch-select" data-all="1"></select></label>
+                </div>
                 <div class="card">
-                    <h3>Active Inquiries Pipeline</h3>
-                    <table>
-                        <thead>
-                            <tr><th>ID</th><th>Customer</th><th>Branch</th><th>Type</th><th>Model</th><th>Priority</th><th>Status</th></tr>
-                        </thead>
+                    <h3>Lead pipeline <span class="muted">(hot leads first)</span></h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>ID</th><th>Customer</th><th>Branch</th><th>Type</th><th>Model</th><th>Priority</th><th>Status</th><th>Move to</th></tr></thead>
                         <tbody id="inquiries-table-body"></tbody>
-                    </table>
+                    </table></div>
+                </div>
+                <div class="card">
+                    <h3>Bookings</h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Advance</th><th>Discount</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="bookings-table-body"></tbody>
+                    </table></div>
                 </div>
             </section>
 
-            <!-- TAB 3: INVENTORY -->
+            <!-- ============ VEHICLES & PARTS ============ -->
             <section id="tab-inventory" class="tab-panel hidden">
-                <div class="card">
-                    <h3>Vehicle Inventory (RBAC View: Purchase Cost & Margin Hidden from Sales Consultants)</h3>
-                    <table>
+                <div class="card" data-roles="Administrator,Sales Consultant,Inventory Manager,Finance Officer">
+                    <h3>Vehicle inventory <span id="veh-note" class="muted"></span></h3>
+                    <div class="filters">
+                        <label>Status <select id="f-veh-status"><option value="">All</option><option>Available</option><option>Reserved</option><option>Sold</option><option>Delivered</option><option>In-Transit</option></select></label>
+                        <label>Branch <select id="f-veh-branch" class="branch-select" data-all="1"></select></label>
+                        <label>Search <input type="text" id="f-veh-q" placeholder="VIN, make, model"></label>
+                    </div>
+                    <div class="table-wrap"><table>
                         <thead id="vehicles-thead"></thead>
                         <tbody id="vehicles-table-body"></tbody>
-                    </table>
+                    </table></div>
                 </div>
-                <div class="card">
-                    <h3>Spare Parts & Accessories (Low Stock Alerts & Negative Stock Trigger Guard)</h3>
-                    <table>
-                        <thead>
-                            <tr><th>Code</th><th>Part Name</th><th>Category</th><th>Retail Price</th><th>Stock Qty</th><th>Threshold</th><th>Alert</th><th>Action</th></tr>
-                        </thead>
+
+                <div class="two-col" data-roles="Administrator,Inventory Manager">
+                    <div class="card">
+                        <h3>Request inter-branch transfer <span class="muted">(needs approval)</span></h3>
+                        <form id="transfer-form">
+                            <label for="tr-vehicle-q">Available vehicle</label>
+                            <input type="text" id="tr-vehicle-q" placeholder="Search VIN, make, model...">
+                            <select id="tr-vehicle" size="4" required></select>
+                            <label for="tr-to">Destination branch</label>
+                            <select id="tr-to" class="branch-select"></select>
+                            <button type="submit" class="btn-primary">Request transfer</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>Transfers</h3>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>ID</th><th>Vehicle</th><th>Route</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="transfers-table-body"></tbody>
+                        </table></div>
+                    </div>
+                </div>
+
+                <div class="card" data-roles="Administrator,Inventory Manager,Workshop Manager">
+                    <h3>Open low-stock alerts</h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Part</th><th>Stock</th><th>Threshold</th><th>Raised</th></tr></thead>
+                        <tbody id="alerts-table-body"></tbody>
+                    </table></div>
+                </div>
+
+                <div class="card" data-roles="Administrator,Inventory Manager,Workshop Manager">
+                    <h3>Spare parts &amp; accessories <span class="muted">(low stock first; negative stock is blocked by a trigger)</span></h3>
+                    <div class="filters">
+                        <label>Search <input type="text" id="f-parts-q" placeholder="Part name or code"></label>
+                        <label>Branch <select id="f-parts-branch" class="branch-select" data-all="1"></select></label>
+                        <label>Quantity for Issue / Receive / Consume <input type="number" id="part-qty" value="1" min="1" step="1"></label>
+                    </div>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Code</th><th>Part</th><th>Type</th><th>Branch</th><th>Price</th><th>Stock</th><th>Min</th><th>Issued, not consumed</th><th>Actions</th></tr></thead>
                         <tbody id="parts-table-body"></tbody>
-                    </table>
+                    </table></div>
                 </div>
             </section>
 
-            <!-- TAB 4: SERVICE WORKSHOP -->
+            <!-- ============ WORKSHOP ============ -->
             <section id="tab-workshop" class="tab-panel hidden">
                 <div class="two-col">
                     <div class="card">
-                        <h3>Assign Service Job (Bay Capacity Check)</h3>
+                        <h3>Assign service job <span class="muted">(bay capacity checked)</span></h3>
                         <form id="job-form">
-                            <select id="job-branch">
-                                <option value="1">Islamabad Workshop</option>
-                                <option value="2">Lahore Workshop</option>
-                                <option value="3">Karachi Workshop</option>
-                            </select>
-                            <input type="number" id="job-customer" value="1" placeholder="Customer ID" required>
-                            <input type="text" id="job-reg" placeholder="Registration No (e.g. LEA-26-409)" required>
+                            <label for="job-branch">Workshop branch</label>
+                            <select id="job-branch" class="branch-select"></select>
+                            <label for="job-customer-q">Customer (type 2+ letters)</label>
+                            <input type="text" id="job-customer-q" placeholder="Search customer...">
+                            <select id="job-customer" size="3" required></select>
+                            <input type="text" id="job-reg" placeholder="Registration no e.g. LEA-26-409" required maxlength="30">
                             <select id="job-type">
-                                <option value="Routine Service">Routine Service</option>
-                                <option value="Warranty Repair">Warranty Repair</option>
-                                <option value="Urgent Repair">Urgent Repair</option>
+                                <option>Routine Service</option><option>Warranty Repair</option><option>Urgent Repair</option>
                             </select>
-                            <input type="number" id="job-cost" value="18500" placeholder="Estimated Cost (PKR)" required>
-                            <button type="submit" class="btn-primary">Allocate Bay & Start Job</button>
+                            <input type="number" id="job-cost" value="18500" min="0" step="any" placeholder="Estimated cost (PKR)" required>
+                            <label class="check"><input type="checkbox" id="job-route"> Re-route to the branch with most free bays if this one is full</label>
+                            <button type="submit" class="btn-primary">Assign job</button>
                         </form>
                     </div>
                     <div class="card">
-                        <h3>Live Workshop Bay Utilization</h3>
-                        <table>
-                            <thead><tr><th>Branch</th><th>Total Bays</th><th>Occupied</th><th>Available</th></tr></thead>
+                        <h3>Workshop load</h3>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>Branch</th><th>Bays</th><th>Occupied</th><th>Free</th><th>Utilisation</th><th>Queued</th><th>Escalated</th></tr></thead>
                             <tbody id="workshops-table-body"></tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
                 <div class="card">
-                    <h3>Active Service Jobs</h3>
-                    <table>
-                        <thead><tr><th>Job ID</th><th>Branch</th><th>Customer</th><th>Reg No</th><th>Type</th><th>Est. Cost</th><th>Status</th></tr></thead>
+                    <h3>Service jobs
+                        <span><span id="overdue-note" class="muted"></span>
+                        <button type="button" class="btn-sm btn-danger" data-act="escalate_overdue">Escalate overdue</button></span></h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>ID</th><th>Branch</th><th>Customer</th><th>Reg no</th><th>Type</th><th>Est. cost</th><th>Hours open</th><th>Status</th><th>Actions</th></tr></thead>
                         <tbody id="jobs-table-body"></tbody>
-                    </table>
+                    </table></div>
                 </div>
             </section>
 
-            <!-- TAB 5: FINANCE & APPROVALS -->
+            <!-- ============ FINANCE ============ -->
             <section id="tab-finance" class="tab-panel hidden">
                 <div class="two-col">
                     <div class="card">
-                        <h3>Record Financial Transaction (Generates Invoice + Audit Log)</h3>
+                        <h3>Record financial transaction <span class="muted">(invoice + audit log generated)</span></h3>
                         <form id="finance-form">
-                            <select id="fin-branch">
-                                <option value="1">Islamabad Branch</option>
-                                <option value="2">Lahore Branch</option>
-                                <option value="3">Karachi Branch</option>
-                            </select>
+                            <select id="fin-branch" class="branch-select"></select>
                             <select id="fin-type">
-                                <option value="Vehicle Sale">Vehicle Sale (Marks Car Sold)</option>
-                                <option value="Service Billing">Service Billing</option>
-                                <option value="Procurement">Parts/Vehicle Procurement</option>
-                                <option value="Expense">Showroom Expense</option>
+                                <option>Service Billing</option><option>Expense</option><option>Procurement</option><option>Trade-In</option><option>Vehicle Sale</option>
                             </select>
-                            <input type="number" id="fin-ref" placeholder="Booking/Job Reference ID (Optional)">
-                            <input type="number" id="fin-amount" placeholder="Amount (PKR)" required>
-                            <button type="submit" class="btn-primary">Post Transaction</button>
+                            <input type="number" id="fin-ref" placeholder="Reference ID (booking for sale; approved request for procurement &gt; PKR 2M)" min="1">
+                            <input type="number" id="fin-amount" placeholder="Amount (PKR)" min="1" step="any" required>
+                            <button type="submit" class="btn-primary">Post transaction</button>
                         </form>
                     </div>
                     <div class="card">
-                        <h3>Pending Approval Workflows</h3>
-                        <table>
-                            <thead><tr><th>ID</th><th>Type</th><th>Details</th><th>Requested By</th><th>Status</th><th>Decision</th></tr></thead>
-                            <tbody id="approvals-table-body"></tbody>
-                        </table>
+                        <h3>Request large procurement approval</h3>
+                        <form id="proc-form">
+                            <input type="text" id="proc-details" placeholder="What is being procured, supplier, amount" required maxlength="300">
+                            <button type="submit" class="btn-primary">Submit for approval</button>
+                        </form>
+                        <p class="muted">After approval, post a Procurement transaction using the request ID as reference.</p>
                     </div>
                 </div>
                 <div class="card">
-                    <h3>Financial Ledger (Finance Officer & Admin Only)</h3>
-                    <table>
-                        <thead><tr><th>Tx ID</th><th>Invoice</th><th>Type</th><th>Amount (PKR)</th><th>Timestamp</th></tr></thead>
+                    <h3>Bookings awaiting payment</h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>ID</th><th>Customer</th><th>Vehicle</th><th>Balance due</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="pay-table-body"></tbody>
+                    </table></div>
+                </div>
+                <div class="card">
+                    <h3>Financial ledger <span class="muted">(latest 50)</span></h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Tx</th><th>Invoice</th><th>Type</th><th>Branch</th><th>Amount (PKR)</th><th>Time</th></tr></thead>
                         <tbody id="tx-table-body"></tbody>
-                    </table>
+                    </table></div>
                 </div>
             </section>
 
-            <!-- TAB 6: AUDIT LOGS -->
+            <!-- ============ APPROVALS ============ -->
+            <section id="tab-approvals" class="tab-panel hidden">
+                <div class="card">
+                    <h3>Approval requests &amp; history <span class="muted">(pending first)</span></h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>ID</th><th>Type</th><th>Details</th><th>Requested by</th><th>Status</th><th>Decided by</th><th>Decision</th></tr></thead>
+                        <tbody id="approvals-table-body"></tbody>
+                    </table></div>
+                </div>
+            </section>
+
+            <!-- ============ AUDIT ============ -->
             <section id="tab-audit" class="tab-panel hidden">
                 <div class="card">
-                    <h3>Database Trigger & User Action Audit Trail (Admin Only)</h3>
-                    <table>
-                        <thead><tr><th>Log ID</th><th>Action</th><th>Table</th><th>Record ID</th><th>Details</th><th>Timestamp</th></tr></thead>
+                    <h3>Audit trail <span class="muted">(trigger and user actions, latest 100)</span></h3>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Log</th><th>Action</th><th>Table</th><th>Record</th><th>Details</th><th>Time</th></tr></thead>
                         <tbody id="audit-table-body"></tbody>
-                    </table>
+                    </table></div>
                 </div>
             </section>
         </main>

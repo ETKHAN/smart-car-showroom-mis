@@ -1,9 +1,4 @@
--- =====================================================================
--- 07_Views/views_benchmark.sql -- views vs direct base-table queries
--- Run in sqlite3 shell:  sqlite3 showroom_mis.db ".read 07_Views/views_benchmark.sql"
--- Each pair returns the same result; compare "Run Time: real" values.
--- Run the file 2-3 times and use the warm-cache numbers in View_Latency_Report.pdf.
--- =====================================================================
+
 .timer on
 .headers on
 .mode column

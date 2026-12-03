@@ -1,9 +1,4 @@
--- =====================================================================
--- Smart Car Showroom MIS  |  07_Views/views.sql   (SQLite 3)
--- Section 1  Role-specific / security views (column hiding, masking)
--- Section 2  Operational views
--- Section 3  MIS reporting views (dashboard / drill-down sources)
--- =====================================================================
+
 
 -- ======================= 1. SECURITY / RBAC VIEWS ====================
 

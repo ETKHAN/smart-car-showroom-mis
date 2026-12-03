@@ -1,12 +1,4 @@
--- =====================================================================
--- Smart Car Showroom MIS  |  06_Triggers/triggers.sql   (SQLite 3)
--- Run AFTER ddl.sql / dml.sql.  Grouped by workflow:
---   A. Lead & consultant      B. Booking lifecycle     C. Vehicle inventory
---   D. Parts inventory        E. Finance               F. Approval workflow
---   G. Inter-branch transfer  H. Service workshop
--- Business rules use RAISE(ABORT) so an offending statement rolls back
--- the whole enclosing transaction regardless of which client issued it.
--- =====================================================================
+
 
 -- =====================  A. LEADS & CONSULTANTS  ======================
 

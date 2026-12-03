@@ -1,8 +1,4 @@
--- =====================================================================
--- Smart Car Showroom MIS  |  08_Indexing/indexes.sql   (SQLite 3)
--- Run AFTER dml.sql (building indexes after bulk load is faster).
--- Measurements: see indexes_benchmark.sql (with vs without, insert overhead)
--- =====================================================================
+
 
 -- ---------- Single-column indexes ----------
 CREATE INDEX idx_vehicles_branch       ON vehicles(branch_id);                 -- branch / location filter

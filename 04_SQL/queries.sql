@@ -1,10 +1,3 @@
--- =====================================================================
--- Smart Car Showroom MIS  |  04_SQL/queries.sql   (SQLite 3)
--- Read-only analytical / operational queries (run after the full build).
--- Sections: A Inquiries  B Bookings & Sales  C Inventory  D Workshops
---           E Finance  F Approvals & Audit  G Operational helpers
--- =====================================================================
-
 -- ============================ A. INQUIRIES ===========================
 
 -- A1. Lead pipeline: count per status per branch

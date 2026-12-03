@@ -1,11 +1,4 @@
--- =====================================================================
--- 06_Triggers/triggers_demo.sql  -  use cases with BEFORE / AFTER output
--- Run on a FRESH database (ddl -> dml -> triggers -> views -> indexes):
---     sqlite3 showroom_mis.db ".read 06_Triggers/triggers_demo.sql"
--- Lines marked EXPECTED FAILURE must print a "BUSINESS RULE / APPROVAL /
--- AUTHORISATION" error; the surrounding ROLLBACK leaves data unchanged.
--- Screenshot each use case for Triggers_Report.pdf.
--- =====================================================================
+
 PRAGMA foreign_keys = ON;
 
 -- UC-1  trg_prevent_double_booking, trg_after_booking_insert, trg_vehicle_status_audit
